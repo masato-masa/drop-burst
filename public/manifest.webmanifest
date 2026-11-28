@@ -8,7 +8,28 @@
   "theme_color": "#f6f5ef",
   "orientation": "portrait",
   "icons": [
-    { "src": "/drop-burst/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/drop-burst/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/drop-burst/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/drop-burst/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/drop-burst/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/drop-burst/",
+  "description": "泡をタップして水を足し、はじけたしずくで連鎖させて全部消すパズルゲーム。無料・登録不要。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
   ]
 }
