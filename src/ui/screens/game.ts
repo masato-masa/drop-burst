@@ -38,7 +38,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     <div class="app app-game game-screen">
       <header class="header">
         <div class="header-row">
-          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="もどる">${iconBack()}</button></div>
+          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="戻る">${iconBack()}</button></div>
           <h1 class="title">${level.id}</h1>
           <div class="header-actions">
             <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
@@ -46,7 +46,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           </div>
         </div>
         <div class="status-bar">
-          <span class="stat"><span class="stat-label">タップ</span><span class="stat-num taps">0</span><span class="stat-label">さいたん ${level.par}</span></span>
+          <span class="stat"><span class="stat-label">タップ</span><span class="stat-num taps">0</span><span class="stat-label">最短 ${level.par}</span></span>
           <span class="stat"><span class="stat-label">あわ</span><span class="stat-num left">${bubblesLeft(init)}</span></span>
         </div>
       </header>
@@ -54,8 +54,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         <div class="board" style="--cols:${w};--rows:${h}">${cells}<div class="drops"></div><div class="toast" hidden></div></div>
       </div>
       <footer class="footer">
-        <button class="tool undo-btn" type="button" aria-label="もどす" disabled>${iconUndo()}</button>
-        <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
+        <button class="tool undo-btn" type="button" aria-label="戻す" disabled>${iconUndo()}</button>
+        <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
         <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
       </footer>
       <div class="overlay game-message" hidden>
@@ -64,8 +64,8 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           <div class="stars"></div>
           <p class="message-moves"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">つぎへ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もういちど</button>
+            <button class="sheet-btn next-btn" type="button">次へ</button>
+            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
             <button class="sheet-btn quiet select-btn" type="button">ステージせんたく</button>
           </div>
         </div>
@@ -114,13 +114,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   // 新しい規則（石）は、初めて出る面で 1 行だけ見せる
   if (init.cells.some((v) => v === -1) && !seen('stone')) {
     markSeen('stone');
-    toast('石は しずくを とめるよ', 4500);
+    toast('石はしずくをとめるよ', 4500);
   } else if (init.cells.some((v) => v >= 10) && !seen('big')) {
     markSeen('big');
-    toast('おおきい泡は 8 つぶで はじけるよ', 4500);
+    toast('大きい泡は 8 つぶではじけるよ', 4500);
   } else if (init.cells.some((v) => v < -1) && !seen('mirror')) {
     markSeen('mirror');
-    toast('かがみは しずくの むきを かえるよ', 4500);
+    toast('かがみはしずくの向きを変えるよ', 4500);
   }
 
   const cellSize = (): number => boardEl.getBoundingClientRect().width / w;
@@ -211,7 +211,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     deps.store.record(level.id, stars, taps);
     sfx.clear();
     q('.stars').innerHTML = [0, 1, 2].map((i) => `<span class="star${i < stars ? ' on' : ''}" style="--i:${i}">★</span>`).join('');
-    q('.message-moves').textContent = taps <= level.par ? `${taps} タップ — さいたん!` : `${taps} タップ（さいたん ${level.par}）`;
+    q('.message-moves').textContent = taps <= level.par ? `${taps} タップ — 最短!` : `${taps} タップ（最短 ${level.par}）`;
     msg.hidden = false;
     for (let i = 0; i < stars; i++) window.setTimeout(() => sfx.star(i), 260 + i * 320);
   }
@@ -282,12 +282,12 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (animating) finish?.();
     clearHint();
     const id = ++reqId;
-    toast('かんがえています…');
+    toast('考えています…');
     worker ??= new Worker(new URL('../../hint.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent<{ id: number; par: number | null; first: number[] }>) => {
       if (e.data.id !== reqId || disposed) return;
       if (e.data.par === null || e.data.first.length === 0) {
-        toast('ここからは むずかしそう。ひとつ もどしてみよう');
+        toast('ここからは難しそう。一つ戻してみよう');
         return;
       }
       toastEl.hidden = true;
