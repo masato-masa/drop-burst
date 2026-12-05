@@ -19,7 +19,6 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
         <div class="home">
           <div class="home-art">${art()}</div>
           <h1 class="home-title">しずくバースト</h1>
-          <p class="home-sub">しずくをたしてあわをはじけさせよう</p>
           <div class="home-buttons">
             <button class="home-btn primary resume-btn" type="button">${total > 0 ? '続きから' : '始める'}</button>
             <button class="home-btn select-btn" type="button">ステージを選ぶ</button>
