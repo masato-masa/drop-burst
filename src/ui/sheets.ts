@@ -24,16 +24,8 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(): void {
   openSheet(
-    `<h2 class="sheet-title">遊びかた</h2>
-     <ul class="help-list">
-       <li>あわを タップすると、水が 1 つぶ ふえる。</li>
-       <li>4 つぶに なると はじけて、上下左右へ しずくが とぶ。</li>
-       <li>しずくは あわに あたるまで まっすぐ すすみ、あたった あわに 1 つぶ たす。</li>
-       <li>石（グレーの四角）は しずくを とめる。タップは できない。</li>
-       <li>かがみ（ななめの線）は しずくの むきを 90 度かえる。タップは できない。</li>
-       <li>大きい泡（数字つき）は 8 つぶで はじける。</li>
-       <li>あわを ぜんぶ けせば クリア。タップが すくないほど ★ が ふえる。</li>
-     </ul>
+    `<h2 class="sheet-title">遊び方</h2>
+     <ul class="help-list" style="list-style:none;padding-left:0"><li>泡をタップして水を足し、4つぶで弾けて飛ぶしずくで連鎖させ、すべての泡を消します。</li></ul>
      <button class="sheet-btn sheet-close" type="button">とじる</button>`,
   );
 }
