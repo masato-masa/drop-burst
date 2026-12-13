@@ -352,21 +352,48 @@
 }
 
 /* ---- 遊び方・しかけの紹介の見本（ゲームの泡をそのまま小さく置く） ---- */
-.help-body {
-  /* 本文だけが縮んで中でスクロールする（見出しと閉じるは常に見える）。中の一覧は縮ませない */
-  display: block;
-  min-height: 0;
-  flex-shrink: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* 遊び方のページ送り。ページは同じ場所に重ね、いちばん高いページで高さを決める（スクロールしない） */
+.help-pages {
+  display: grid;
+  overflow: hidden;
   touch-action: pan-y;
 }
-.help-body .help-list {
+.help-page {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.help-page.on {
+  visibility: visible;
+  animation: fade-in 160ms ease-out;
+}
+.help-page .sheet-subtitle {
+  margin: 0 0 8px;
+}
+.help-page .help-list {
   min-height: auto;
   overflow: visible;
 }
-.help-body .sheet-subtitle {
-  margin: 14px 0 6px;
+.help-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.help-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.help-dots i.on {
+  background: var(--accent);
+}
+.help-nav {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}
+.help-nav .sheet-btn:disabled {
+  opacity: 0.4;
 }
 .help-chips {
   display: flex;

@@ -68,30 +68,86 @@ const KINDS: Record<Kind, { name: string; chip: (s: 'help' | 'intro') => string;
   },
 };
 
+/**
+ * 遊び方。アプリとして出すので画面の中でスクロールさせない（2026-12-13 の要望）。
+ * ページ送りにして、どのページも 320×568 の画面に収まる長さにする。ページは重ねて置き、いちばん高いページに
+ * シートの高さを合わせる（ページをめくってもボタンの位置が動かない）。
+ */
 export function openHelpSheet(): () => void {
   const kinds = (Object.keys(KINDS) as Kind[]).filter((k) => seen(k));
   const items = kinds.map((k) => `<li>${KINDS[k].chip('help')}<b>${KINDS[k].name}</b>：${KINDS[k].help}</li>`).join('');
+  const pages: { title: string; body: string }[] = [
+    {
+      title: 'ルール',
+      body: `<ul class="help-list">
+        <li>泡をタップすると、水が 1 つぶ増えます。白い点が、いまのつぶ数です。<span class="help-chips">${chip('v1')}${chip('v2')}${chip('v3')}</span></li>
+        <li>4 つぶで泡がはじけて、上下左右にしずくが飛びます。</li>
+        <li>しずくは空のマスを通り抜け、泡に当たると 1 つぶ足して消えます。</li>
+      </ul>`,
+    },
+    {
+      title: 'こつ',
+      body: `<ul class="help-list">
+        <li>同じときに同じ泡へ着いたしずくは、全部足してから はじけるかが決まります。</li>
+        <li>すぐはじけない泡を先に押して、水をためておくのも作戦です。</li>
+        <li>泡を全部消すとクリアです。</li>
+      </ul>`,
+    },
+  ];
+  if (kinds.length) pages.push({ title: 'しかけ', body: `<ul class="help-list help-items">${items}</ul>` });
+  pages.push({
+    title: '道具と ★',
+    body: `<ul class="help-list">
+      <li>戻す：1 手前に戻します。やり直し：最初に戻します。</li>
+      <li>ヒント：次に押すとよい泡を輪で教えます。★は減りません。</li>
+      <li>最短の手数で解くと ★3、1 手多いと ★2、それより多いと ★1。「タップ 2 / 3」の右が最短です。</li>
+    </ul>`,
+  });
+  const n = pages.length;
   return openSheet(
     `<h2 class="sheet-title">遊び方</h2>
-     <div class="help-body">
-     <ul class="help-list">
-       <li>泡をタップすると、水が 1 つぶ増えます。泡の中の白い点が、いまの水のつぶ数です。<span class="help-chips">${chip('v1')}${chip('v2')}${chip('v3')}</span></li>
-       <li>4 つぶになると泡がはじけて、上下左右にしずくが 1 つずつ飛びます。</li>
-       <li>しずくは空のマスを通り抜け、泡に当たるとその泡に 1 つぶ足して消えます。盤の外へ出たしずくは消えます。</li>
-       <li>同じときに同じ泡へ着いたしずくは、全部足してから、はじけるかどうかが決まります。</li>
-       <li>すぐにはじけない泡を先に押して、水をためておくのも作戦です。</li>
-       <li>泡を全部消すとクリアです。</li>
-     </ul>
-     ${kinds.length ? `<h3 class="sheet-subtitle">しかけ</h3><ul class="help-list help-items">${items}</ul>` : ''}
-     <h3 class="sheet-subtitle">道具と ★</h3>
-     <ul class="help-list">
-       <li>戻す：1 手前に戻します。何回でも戻せます。</li>
-       <li>やり直し：最初の盤に戻します。</li>
-       <li>ヒント：次に押すとよい泡を、輪で教えます。何回使っても ★ は減りません。</li>
-       <li>最短の手数以内で解くと ★3、1 手多いと ★2、それより多いと ★1。上の「タップ 2 / 3」の右の数が最短です。</li>
-     </ul>
+     <div class="help-pages">
+       ${pages.map((pg, i) => `<section class="help-page${i === 0 ? ' on' : ''}" aria-hidden="${i !== 0}"><h3 class="sheet-subtitle">${pg.title}</h3>${pg.body}</section>`).join('')}
      </div>
-     <button class="sheet-btn sheet-close" type="button">閉じる</button>`,
+     <div class="help-dots" aria-hidden="true">${pages.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}</div>
+     <div class="help-nav">
+       <button class="sheet-btn quiet help-prev" type="button">前へ</button>
+       <button class="sheet-btn help-next" type="button">次へ</button>
+     </div>`,
+    (root, close) => {
+      let at = 0;
+      const pgs = Array.from(root.querySelectorAll<HTMLElement>('.help-page'));
+      const dots = Array.from(root.querySelectorAll<HTMLElement>('.help-dots i'));
+      const prev = root.querySelector<HTMLButtonElement>('.help-prev')!;
+      const nextB = root.querySelector<HTMLButtonElement>('.help-next')!;
+      const show = (i: number): void => {
+        at = Math.max(0, Math.min(n - 1, i));
+        pgs.forEach((p, j) => {
+          p.classList.toggle('on', j === at);
+          p.setAttribute('aria-hidden', String(j !== at));
+        });
+        dots.forEach((d, j) => d.classList.toggle('on', j === at));
+        prev.disabled = at === 0;
+        nextB.textContent = at === n - 1 ? '閉じる' : `次へ（${at + 1} / ${n}）`;
+      };
+      show(0);
+      prev.addEventListener('click', () => show(at - 1));
+      nextB.addEventListener('click', () => (at === n - 1 ? close() : show(at + 1)));
+      // 左右のスワイプでもめくれる
+      let x0: number | null = null;
+      const box = root.querySelector<HTMLElement>('.help-pages')!;
+      box.addEventListener('pointerdown', (e) => (x0 = e.clientX));
+      box.addEventListener('pointerup', (e) => {
+        if (x0 === null) return;
+        const dx = e.clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
+      });
+      root.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') show(at + 1);
+        else if (e.key === 'ArrowLeft') show(at - 1);
+      });
+    },
   );
 }
 
