@@ -353,16 +353,20 @@
 
 /* ---- 遊び方・しかけの紹介の見本（ゲームの泡をそのまま小さく置く） ---- */
 .help-body {
+  /* 本文だけが縮んで中でスクロールする（見出しと閉じるは常に見える）。中の一覧は縮ませない */
+  display: block;
   min-height: 0;
   flex-shrink: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  display: grid;
-  gap: 6px;
 }
 .help-body .help-list {
+  min-height: auto;
   overflow: visible;
+}
+.help-body .sheet-subtitle {
+  margin: 14px 0 6px;
 }
 .help-chips {
   display: flex;
