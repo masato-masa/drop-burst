@@ -12,6 +12,9 @@
   にゃんどくと同じポップアップ（`openStageSheet`）。
 - **素材はコードで描かない・合成しない。** 絵は生成した画像（ChatGPT 製の webp）、効果音・BGM も生成した
   音源を使う。にゃんどくの素材は流用してよい。今ある絵と音はなるべくそのまま使う。
+  効果音は 2026-12-13 からにゃんどくの録音（`src/assets/sfx/*.wav`）、BGM は同じ `main.mp3`。
+  `src/ui/sfx.ts` の合成音は、録音を読み込めるまでの代わりだけ。`src/ui/shared/bgm.ts` は shared-ui の
+  bgm.ts をそのまま写したもの（drop-burst は sync.mjs の配り先に入っていないので、直すときは shared-ui 側から写し直す）。
 - **直したら GitHub Pages を自動で更新する。** `npm run deploy`（`scripts/deploy-pages.mjs` が `dist/` を
   gh-pages ブランチへ push）。公開先 https://masato-masa.github.io/drop-burst/ 。作者はここで確かめる。
 - **ゲーム棚に載せ続ける。** `masato-masa/all-game` の `index.html`（`.row`）と `README.md` の表。

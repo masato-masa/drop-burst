@@ -1,4 +1,7 @@
-// 効果音は WebAudio で合成する（音声ファイルを持たない）。URL に ?mute を付けると鳴らさない。
+// 効果音と BGM。2026-12-13 から、にゃんどくと同じ ElevenLabs 製の録音（src/assets/sfx/*.wav）と
+// Suno 製の BGM（src/assets/bgm/main.mp3）を鳴らす。下の合成音は、録音を読み込めるまでの代わりにだけ使う。
+// URL に ?mute を付けると鳴らさない。
+import { createBgm } from './shared/bgm.ts';
 import { settings } from './storage.ts';
 
 let ctx: AudioContext | null = null;
@@ -75,7 +78,7 @@ const buzz = (ms: number): void => {
   }
 };
 
-export const sfx = {
+const synthSfx = {
   /** 泡をタップして水が増えた（v = 増えたあとのつぶ数 1〜3） */
   add(v: number): void {
     tone(380 + v * 90, 0.11, 'sine', 0.16, 0, 520 + v * 110);
@@ -119,3 +122,111 @@ export const sfx = {
     tone(SCALE[2 + i * 2]!, 0.18, 'sine', 0.08);
   },
 };
+
+// ---- 録音（にゃんどくと同じ音。読み込めるまでは上の合成音が鳴る）----
+type SampleName = 'cross' | 'conflict' | 'win';
+const sampleUrls = import.meta.glob('../assets/sfx/*.wav', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const buffers = new Map<SampleName, AudioBuffer>();
+const SAMPLE_GAIN: Record<SampleName, number> = { cross: 0.16, conflict: 0.12, win: 0.36 };
+let loading = false;
+function loadSamples(c: AudioContext): void {
+  if (loading) return;
+  loading = true;
+  for (const [path, url] of Object.entries(sampleUrls)) {
+    const m = /\/(\w+)\.wav$/.exec(path);
+    if (!m) continue;
+    fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((d) => c.decodeAudioData(d))
+      .then((buf) => buffers.set(m[1] as SampleName, buf))
+      .catch(() => {
+        /* 読めなければ合成音のまま */
+      });
+  }
+}
+const semis = (n: number): number => Math.pow(2, n / 12);
+/** 録音を鳴らす。rate は再生速度（音の高さ）。鳴らせたら true（音を切っているときも true）。 */
+function sample(name: SampleName, rate = 1, gainScale = 1, at = 0): boolean {
+  if (!on) return true;
+  const c = audio();
+  if (!c || !master) return true;
+  loadSamples(c);
+  const buf = buffers.get(name);
+  if (!buf) return false;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  const g = c.createGain();
+  g.gain.value = SAMPLE_GAIN[name] * gainScale;
+  src.connect(g).connect(master);
+  src.start(c.currentTime + at);
+  return true;
+}
+// 連鎖が深くなるほど高く（ペンタトニックの段）
+const LADDER = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+
+export const sfx = {
+  add(v: number): void {
+    if (!sample('cross', semis(-4 + v * 2), 0.8)) synthSfx.add(v);
+  },
+  pop(depth: number): void {
+    if (!gate('pop-s', 35)) return;
+    if (sample('cross', semis(3 + LADDER[Math.min(depth, LADDER.length - 1)]!), 1.25)) buzz(8);
+    else synthSfx.pop(depth);
+  },
+  land(): void {
+    if (!gate('land-s', 40)) return;
+    if (!sample('cross', semis(14), 0.35)) synthSfx.land();
+  },
+  plink(): void {
+    if (!gate('plink-s', 50)) return;
+    if (!sample('cross', semis(-9), 0.5)) synthSfx.plink();
+  },
+  bounce(): void {
+    if (!gate('bounce-s', 50)) return;
+    if (!sample('cross', semis(19), 0.45)) synthSfx.bounce();
+  },
+  nope(): void {
+    if (!gate('nope-s', 250)) return;
+    if (!sample('conflict', 1, 0.8)) synthSfx.nope();
+  },
+  undo(): void {
+    if (!gate('undo-s', 60)) return;
+    if (!sample('cross', semis(-5), 0.9)) synthSfx.undo();
+  },
+  clear(): void {
+    if (sample('win')) buzz(60);
+    else synthSfx.clear();
+  },
+  star(i: number): void {
+    if (!sample('cross', semis(12 + i * 4), 0.9)) synthSfx.star(i);
+  },
+};
+
+/** iOS などで、最初の操作の中で音を使えるようにする（タッチの pointerdown は操作と数えられないため）。 */
+function unlockOnce(): void {
+  const go = (): void => {
+    const c = audio();
+    if (c) loadSamples(c);
+    if (c && c.state === 'running') {
+      document.removeEventListener('pointerup', go, true);
+      document.removeEventListener('click', go, true);
+      document.removeEventListener('keydown', go, true);
+    }
+  };
+  document.addEventListener('pointerup', go, true);
+  document.addEventListener('click', go, true);
+  document.addEventListener('keydown', go, true);
+}
+if (typeof document !== 'undefined') unlockOnce();
+
+// ---- BGM ----
+// 部品は shared-ui の bgm.ts をそのまま写したもの（src/ui/shared/bgm.ts。drop-burst は sync.mjs の配り先に入っていない）。
+// 曲はにゃんどくと同じ Suno 製「Lilting Garden Path」。効果音の入切とは別に持つ。
+const bgmUrl = Object.values(import.meta.glob('../assets/bgm/main.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)[0];
+const bgm = createBgm({ url: bgmUrl, on: !forceMute && settings.bgm() });
+export const isBgmOn = (): boolean => bgm.isOn();
+export function setBgmOn(v: boolean): void {
+  settings.setBgm(v);
+  bgm.setOn(v && !forceMute);
+}

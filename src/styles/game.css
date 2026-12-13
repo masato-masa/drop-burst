@@ -1,6 +1,8 @@
 /* プレイ画面。ヘッダー・丸ボタン・ツール行・シートは shared/chrome.css が持つ。 */
 
 .game-screen {
+  /* 盤の高さの上限に使う「盤以外の高さ」: 外側の余白 36＋ヘッダー 78＋すき間 4＋盤とツールの間 16＋ツール 54＋ゆとり 4 */
+  --board-reserve: calc(192px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
   gap: 4px;
   height: 100dvh;
   min-height: 0;
@@ -9,12 +11,58 @@
   -webkit-user-select: none;
   user-select: none;
 }
+.status-bar {
+  position: relative;
+}
 .status-bar .stat-num {
   font-size: 18px;
 }
+/* タップのピル: 「タップ 2 / 3」と、いまのままで取れる ★ */
+.stat-stars {
+  display: inline-flex;
+  gap: 1px;
+  margin-left: 4px;
+  font-size: 13px;
+}
+.stat-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  -webkit-user-drag: none;
+}
+/* 見出し: ワールド名を小さく上に添える（章の区切りと新しいしかけの予告） */
+.game-screen .title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+.title-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pill-fg);
+  letter-spacing: 0.04em;
+}
+
+/* 盤とツール行をひとかたまりにして、余った高さは上 1 : 下 2 に分ける（盤を HUD に寄せる。にゃんどくと同じ並び） */
+.game-screen .play {
+  gap: 0;
+  justify-content: flex-start;
+}
+.game-screen .play::before {
+  content: '';
+  flex: 1 1 0;
+}
+.game-screen .play::after {
+  content: '';
+  flex: 2 1 0;
+}
+.game-screen .footer {
+  margin-top: 16px;
+}
 
 .board-wrap {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-height: 0;
   width: 100%;
   display: grid;
@@ -24,7 +72,7 @@
 /* 盤。幅だけで寸法が決まり、操作では 1px も動かない（子は全部 absolute / grid の固定セル）。 */
 .board {
   position: relative;
-  width: min(100%, calc((100dvh - 232px) * var(--cols) / var(--rows)));
+  width: min(100%, calc((100dvh - var(--board-reserve)) * var(--cols) / var(--rows)));
   display: grid;
   grid-template-columns: repeat(var(--cols), 1fr);
   grid-template-rows: repeat(var(--rows), 1fr);
@@ -232,7 +280,7 @@
   position: absolute;
   inset: 2%;
   border-radius: 50%;
-  border: 4px solid var(--star);
+  border: 4px solid #b7791f; /* 盤の水色の上でも見える濃さ（3:1 以上） */
   animation: hint 700ms ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -244,32 +292,127 @@
 }
 
 .toast {
+  /* HUD のピルの上に重ねる（盤の泡にはかぶせない） */
   position: absolute;
   left: 50%;
-  top: -48px; /* 盤の上の余白に出す（盤の泡にかぶせない） */
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translate(-50%, -50%);
   width: max-content;
   max-width: 100%;
-  padding: 8px 14px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: rgb(115 80 86 / 0.92);
+  background: rgb(115 80 86 / 0.95);
   color: #fff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
+  line-height: 1.35;
   text-align: center;
   pointer-events: none;
   z-index: 3;
+  animation: fade-in 160ms ease-out;
 }
 .toast[hidden] {
   display: none;
 }
-/* 背の低い画面（320×568 など）: 盤の上の余白が狭いので、ステータス行にかぶらないよう小さく近づける */
 @media (max-height: 640px) {
-  .toast {
-    top: -34px;
-    padding: 5px 12px;
-    font-size: 12px;
+  .board {
+    padding: 6px;
+    gap: 3px;
   }
+  .toast {
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 600px) {
+  .game-screen {
+    --board-reserve: calc(176px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  }
+}
+/* 320 幅: ヘッダーの 3 列が収まるように詰める */
+@media (max-width: 340px) {
+  .game-screen .header-row,
+  .game-screen .header-actions {
+    gap: 4px;
+  }
+  .game-screen .title {
+    font-size: 16px;
+  }
+}
+
+/* 新しいしかけの面: そのしかけのマスを少しのあいだ光らせる */
+.cell.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #b7791f inset;
+  animation: hint 700ms ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/* ---- 遊び方・しかけの紹介の見本（ゲームの泡をそのまま小さく置く） ---- */
+.help-body {
+  min-height: 0;
+  flex-shrink: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: grid;
+  gap: 6px;
+}
+.help-body .help-list {
+  overflow: visible;
+}
+.help-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.help-chip,
+.intro-chip {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.help-chip .bubble,
+.intro-chip .bubble {
+  width: 100%;
+}
+.help-chip .bubble.vL::after {
+  font-size: 14px;
+}
+.help-list.help-items {
+  list-style: none;
+  padding-left: 0;
+}
+.intro {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 8px 0 14px;
+  text-align: center;
+}
+.intro-chip {
+  width: 56px;
+  height: 56px;
+  margin: 0;
+}
+.intro-name {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--title);
+}
+.intro-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--pill-fg);
 }
 
 /* ---- クリアのカード ---- */
@@ -315,8 +458,17 @@
   }
 }
 .message-moves {
-  margin: 0 0 18px;
-  color: var(--muted);
+  margin: 0 0 6px;
+  color: var(--pill-fg);
+}
+.message-next {
+  margin: 0 0 6px;
+  color: var(--pill-fg);
+  font-size: 14px;
+  font-weight: 700;
+}
+.message-buttons {
+  margin-top: 12px;
 }
 .message-buttons {
   display: grid;
@@ -325,3 +477,16 @@
 }
 
 /* 横向きは盤が潰れて操作できないので、共通の案内（shared/chrome.css）が出る。 */
+
+/* 動きを減らす設定: 脈打ち・はじけ・★の出かたを止める（盤の中身は同じ） */
+@media (prefers-reduced-motion: reduce) {
+  .cell.hint::after,
+  .cell.intro::after {
+    animation: none;
+  }
+  .cell.burst::after,
+  .stars .star,
+  .bubble.bump {
+    animation-duration: 1ms;
+  }
+}

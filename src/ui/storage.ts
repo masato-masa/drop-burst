@@ -8,7 +8,7 @@ const mem = new Map<string, string>();
 const kv = {
   get(k: string): string | null {
     try {
-      return window.localStorage.getItem(k);
+      return window.localStorage.getItem(k) ?? mem.get(k) ?? null;
     } catch {
       return mem.get(k) ?? null;
     }
@@ -90,5 +90,18 @@ export const settings = {
   },
   setSfx(v: boolean): void {
     kv.set('dropburst:sfx', v ? '1' : '0');
+  },
+  bgm(): boolean {
+    return kv.get('dropburst:bgm') !== '0';
+  },
+  setBgm(v: boolean): void {
+    kv.set('dropburst:bgm', v ? '1' : '0');
+  },
+  /** しずくをゆっくり飛ばす（見やすさのため。結果は変わらない） */
+  slow(): boolean {
+    return kv.get('dropburst:slow') === '1';
+  },
+  setSlow(v: boolean): void {
+    kv.set('dropburst:slow', v ? '1' : '0');
   },
 };

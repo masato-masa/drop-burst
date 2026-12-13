@@ -15,9 +15,12 @@
   letter-spacing: 0.06em;
 }
 .home-progress {
-  color: var(--star);
+  color: var(--pill-fg);
   font-weight: 700;
   font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* ---- ステージ選択 ---- */
