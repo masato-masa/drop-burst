@@ -51,7 +51,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   };
 
   let cells = '';
-  for (let i = 0; i < w * h; i++) cells += `<div class="cell" data-i="${i}"><b class="bubble v0">${pips()}</b></div>`;
+  for (let i = 0; i < w * h; i++) cells += `<div class="cell" role="button" data-i="${i}"><b class="bubble v0">${pips()}</b></div>`;
   const next = nextLevelId(level.id);
 
   root.innerHTML = `
@@ -121,6 +121,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     const el = bubbleEls[i]!;
     el.className = v === -1 ? 'bubble vS' : v === -2 ? 'bubble vM1' : v === -3 ? 'bubble vM2' : v >= 10 ? 'bubble vL' : `bubble v${v}`;
     if (v >= 10) el.dataset.n = String(v - 10);
+    // 読み上げ用の名前（列は A〜、行は 1〜）
+    const name = `${String.fromCharCode(65 + (i % w))}${Math.floor(i / w) + 1}`;
+    const what = v === -1 ? '石' : v < -1 ? 'かがみ' : v >= 10 ? `大きい泡 ${v - 10}つぶ` : v > 0 ? `泡 ${v}つぶ` : '空き';
+    cellEls[i]!.setAttribute('aria-label', `${name} ${what}`);
     if (bump && v > 0) {
       void el.offsetWidth;
       el.classList.add('bump');
