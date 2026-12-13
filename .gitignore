@@ -5,3 +5,21 @@ dist/
 *.tmp.mjs
 *.tmp.ts
 refs/
+
+# ===== Claude Code Game Studios (Donchitos/Claude-Code-Game-Studios) =====
+# === Claude Code Local ===
+.claude/settings.local.json
+CLAUDE.local.md
+project.local.yaml
+production/session-logs/
+# Ephemeral per-session checkpoint; never committed.
+production/session-state/
+.scratch/
+# Per-agent working memory written at runtime — not release material
+.claude/agent-memory/
+# Worktrees from the prototyper, isolated subagents and `claude --worktree`.
+# Each is a separate checkout; staging everything would add it as an embedded
+# repository.
+.claude/worktrees/
+docs/consistency-failures.md
+.scratch/
