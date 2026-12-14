@@ -38,7 +38,7 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
     if ((t === overlay && !opts.modal) || t.closest('.sheet-close')) close();
   });
   wire?.(overlay, close);
-  overlay.querySelector<HTMLElement>('.sheet-btn')?.focus({ preventScroll: true });
+  (overlay.querySelector<HTMLElement>('[data-autofocus]') ?? overlay.querySelector<HTMLElement>('.sheet-btn'))?.focus({ preventScroll: true });
   return close;
 }
 
@@ -257,7 +257,7 @@ export function openStageSelectSheet(o: {
       .filter((l) => l.open)
       .map(
         (l) =>
-          `<button type="button" class="sheet-row stage-row" data-stage="${l.id}" data-current="${l.id === current}" data-cleared="${l.stars > 0}" aria-label="ステージ ${l.no}、${l.stars > 0 ? `★${l.stars}` : 'まだ'}"><span class="stage-no">${l.no}</span><span class="stage-stars" aria-hidden="true">${starRow(l.stars)}</span></button>`,
+          `<button type="button" class="sheet-row stage-row" data-stage="${l.id}" data-current="${l.id === current}"${l.id === current ? ' data-autofocus' : ''} data-cleared="${l.stars > 0}" aria-label="ステージ ${l.no}、${l.stars > 0 ? `★${l.stars}` : 'まだ'}"><span class="stage-no">${l.no}</span><span class="stage-stars" aria-hidden="true">${starRow(l.stars)}</span></button>`,
       )
       .join('');
     return `<section class="help-page stage-page${i === startAt ? ' on' : ''}" aria-hidden="${i !== startAt}">
@@ -315,7 +315,6 @@ export function openStageSelectSheet(o: {
         if (e.key === 'ArrowRight') show(at + 1);
         else if (e.key === 'ArrowLeft') show(at - 1);
       });
-      root.querySelector<HTMLElement>('.help-page.on [data-current="true"]')?.focus({ preventScroll: true });
     },
     { onClose: () => (picked || leaving ? undefined : o.onClose()) },
   );
