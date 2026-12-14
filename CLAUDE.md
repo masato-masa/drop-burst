@@ -9,7 +9,9 @@
   「解ける・par が最少手数と一致・再生でクリア」を確かめる。面 ID は保存データのキーなので変えない。
 - **共通 UI はにゃんどく基準。** `src/styles/shared/` と `src/ui/shared/` は `shared-ui` リポジトリの
   `node shared-ui/sync.mjs` が配る生成物。直接編集しない（直したいときは shared-ui 側）。ステージ選択は
-  にゃんどくと同じポップアップ（`openStageSheet`）。
+  にゃんどくと同じ見た目のポップアップだが、このゲームでは `src/ui/sheets.ts` の `openStageSelectSheet`
+  （ワールドごとのページ送り＋各面の ★。スクロールさせない。2026-12-14 ユーザーの了承）を使い、
+  共通の `openStageSheet` は使わない。
 - **素材はコードで描かない・合成しない。** 絵は生成した画像（ChatGPT 製の webp）、効果音・BGM も生成した
   音源を使う。にゃんどくの素材は流用してよい。今ある絵と音はなるべくそのまま使う。
   効果音は 2026-12-13 からにゃんどくの録音（`src/assets/sfx/*.wav`）、BGM は同じ `main.mp3`。

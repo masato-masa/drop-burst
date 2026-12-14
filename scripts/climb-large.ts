@@ -1,12 +1,13 @@
 // （大きい泡つき版）山登り法で「最短の解がただ 1 通り（初手も 1 つ）」の盤を探す。使い方:
-//   node --experimental-strip-types scripts/climb-levels.ts <秒> <par> <最小泡数> <最大泡数> <シード>
+//   node --experimental-strip-types scripts/climb-large.ts <秒> <par> <最小泡数> <最大泡数> <シード> [最低タップ箇所数] [大きい泡の最大数]
+// 最低タップ箇所数を付けると、最短の手が「1 か所の連打」にならない（2 か所以上を組み合わせる）盤だけを残す。
 // 乱数の盤から出発して、泡を動かす・値を変える・足す・消すを繰り返し、
 // 「par が目標どおり」「解が少ない」「連鎖で手数が減る」ほど高得点にして残す。
 import { capOf, makeBoard, toRows } from '../src/engine.ts';
 import { solve } from '../src/solver.ts';
 import { optimalSets } from '../src/optimal.ts';
 
-const [SEC = 30, PAR = 4, MINB = 5, MAXB = 7, SEED = 1] = process.argv.slice(2).map(Number);
+const [SEC = 30, PAR = 4, MINB = 5, MAXB = 7, SEED = 1, SPOTS = 1, MAXBIG = 2] = process.argv.slice(2).map(Number);
 const W = 5;
 const H = 6;
 let s = (SEED * 2654435761) >>> 0 || 1;
@@ -20,7 +21,7 @@ const val = () => (rnd() < 0.3 ? 10 + 2 + ri(6) : 1 + ri(3)); // 3 割は大き�
 function evalBoard(cells: number[]): { score: number; par: number | null; count: number; first: number } {
   const n = cells.filter((v) => v > 0).length;
   const nbig = cells.filter((v) => v >= 10).length;
-  if (n < MINB || n > MAXB || nbig < 1 || nbig > 2) return { score: -1e9, par: null, count: 0, first: 0 };
+  if (n < MINB || n > MAXB || nbig < 1 || nbig > MAXBIG) return { score: -1e9, par: null, count: 0, first: 0 };
   const sol = solve(makeBoard(W, H, cells), PAR + 1, 120_000);
   if (sol.par === null) return { score: -1e8, par: null, count: 0, first: 0 };
   const naive = cells.reduce((a, v) => a + (v > 0 ? capOf(v) - v : 0), 0);
@@ -40,6 +41,9 @@ function evalBoard(cells: number[]): { score: number; par: number | null; count:
     }
     const orderRatio = o.sequences / Math.max(1, multi * o.sets);
     score += -(o.sets - 1) * 25 - orderRatio * 30;
+    // 最短の手で押すマスの数（1 か所の連打は退屈なので、SPOTS 未満は大きく減点）
+    if (counts.size < SPOTS) score -= 200;
+    else score += Math.min(counts.size, 4) * 4;
   }
   return { score, par: sol.par, count: sol.count, first: sol.firstMoves.length };
 }
@@ -80,4 +84,4 @@ while (Date.now() - t0 < SEC * 1000) {
   }
   if (cur.score > best.score) best = { cells, ...cur };
 }
-console.log(JSON.stringify({ par: best.par, count: best.count, first: best.first, score: +best.score.toFixed(1), rows: toRows(makeBoard(W, H, best.cells)) }));
+console.log(JSON.stringify({ seed: SEED, par: best.par, count: best.count, first: best.first, score: +best.score.toFixed(1), rows: toRows(makeBoard(W, H, best.cells)) }));

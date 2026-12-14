@@ -1,14 +1,15 @@
-import { ALL_LEVELS } from '../../levels.ts';
-import { openStageSheet } from '../shared/stage-list.ts';
+import { openStageSelectSheet } from '../sheets.ts';
 import type { Deps } from '../types.ts';
 import { renderHome } from './home.ts';
 
-/** ステージ選択はにゃんどくと同じポップアップ（shared-ui/stage-list.ts）。ホームの上に重ねて開く。 */
+/**
+ * ステージ選択。にゃんどくと同じポップアップの見た目で、ホームの上に重ねて開く。
+ * スクロールさせないためワールドごとのページ送りにし、取った ★ を出す（sheets.ts の openStageSelectSheet）。
+ */
 export function renderSelect(root: HTMLElement, deps: Deps): () => void {
-  const { store } = deps;
   const cleanupHome = renderHome(root, deps);
-  const closeSheet = openStageSheet({
-    items: ALL_LEVELS.map((l, i) => ({ id: l.id, no: i + 1, open: store.isUnlocked(l.id), cleared: store.isCleared(l.id) })),
+  const closeSheet = openStageSelectSheet({
+    store: deps.store,
     onPick: (id) => deps.go({ screen: 'play', levelId: id }),
     onClose: () => deps.go({ screen: 'home' }),
   });

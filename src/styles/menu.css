@@ -93,3 +93,45 @@
 .lock {
   font-size: 0.9rem;
 }
+
+/* ステージ選択（ワールドごとのページ送り。sheets.ts の openStageSelectSheet） */
+.stage-world {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.stage-world-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pill-fg);
+}
+.stage-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px;
+}
+.stage-stars {
+  display: inline-flex;
+  gap: 2px;
+  font-size: 18px;
+}
+.stage-nav {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.stage-nav .sheet-btn:disabled {
+  opacity: 0.4;
+}
+@media (max-height: 640px) {
+  .stage-page .stage-row {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .stage-stars {
+    font-size: 16px;
+  }
+}

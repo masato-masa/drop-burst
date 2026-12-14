@@ -1,5 +1,6 @@
 // 遊びかた・しかけの紹介・設定・開発者メニュー。素の DOM で、開くときに作って body に足し、閉じるときに外す。
 import { isBgmOn, isOn, setBgmOn, setOn, sfx } from './sfx.ts';
+import { WORLDS } from '../levels.ts';
 import { type Progress, seen, settings } from './storage.ts';
 
 let openCount = 0;
@@ -226,4 +227,100 @@ export function openDevSheet(store: Progress, refresh: () => void): () => void {
       });
     },
   );
+}
+
+/**
+ * ステージ選択。見た目はにゃんどくのステージシート（.sheet-row / .stage-row）のまま、
+ * 画面の中でスクロールさせないためにワールドごとのページ送りにし、各面に取った ★ を出す（2026-12-14 の要望）。
+ * 共通の shared/stage-list.ts は ★ を出さず一覧をスクロールさせるので、このゲームでは使わない。
+ */
+export function openStageSelectSheet(o: {
+  store: Progress;
+  onPick: (id: string) => void;
+  onClose: () => void;
+}): () => void {
+  const { store } = o;
+  let no = 0;
+  const worlds = WORLDS.map((w, wi) => ({
+    wi,
+    name: w.name,
+    levels: w.levels.map((l) => ({ id: l.id, no: ++no, open: store.isUnlocked(l.id), stars: store.stars(l.id) })),
+  })).filter((w) => w.levels.some((l) => l.open));
+  const open = worlds.flatMap((w) => w.levels.filter((l) => l.open));
+  const current = open.find((l) => l.stars === 0)?.id ?? open[open.length - 1]?.id;
+  const startAt = Math.max(0, worlds.findIndex((w) => w.levels.some((l) => l.id === current)));
+  const starRow = (n: number): string =>
+    [0, 1, 2].map((i) => `<span class="star${i < n ? ' on' : ''}">★</span>`).join('');
+  const pages = worlds.map((w, i) => {
+    const got = w.levels.reduce((a, l) => a + l.stars, 0);
+    const rows = w.levels
+      .filter((l) => l.open)
+      .map(
+        (l) =>
+          `<button type="button" class="sheet-row stage-row" data-stage="${l.id}" data-current="${l.id === current}" data-cleared="${l.stars > 0}" aria-label="ステージ ${l.no}、${l.stars > 0 ? `★${l.stars}` : 'まだ'}"><span class="stage-no">${l.no}</span><span class="stage-stars" aria-hidden="true">${starRow(l.stars)}</span></button>`,
+      )
+      .join('');
+    return `<section class="help-page stage-page${i === startAt ? ' on' : ''}" aria-hidden="${i !== startAt}">
+      <h3 class="sheet-subtitle stage-world"><span>${w.wi + 1}. ${w.name}</span><span class="stage-world-stars"><span class="star on" aria-hidden="true">★</span>${got} / ${w.levels.length * 3}</span></h3>
+      <div class="stage-rows">${rows}</div></section>`;
+  });
+  const n = pages.length;
+  let picked = false;
+  let leaving = false;
+  const close = openSheet(
+    `<h2 class="sheet-title">ステージ</h2>
+     <div class="help-pages">${pages.join('')}</div>
+     <div class="help-dots" aria-hidden="true">${pages.map((_, i) => `<i class="${i === startAt ? 'on' : ''}"></i>`).join('')}</div>
+     <div class="help-nav stage-nav">
+       <button class="sheet-btn quiet help-prev" type="button" aria-label="前のワールド">前へ</button>
+       <button class="sheet-btn quiet sheet-close" type="button">とじる</button>
+       <button class="sheet-btn quiet help-next" type="button" aria-label="次のワールド">次へ</button>
+     </div>`,
+    (root) => {
+      let at = startAt;
+      const pgs = Array.from(root.querySelectorAll<HTMLElement>('.help-page'));
+      const dots = Array.from(root.querySelectorAll<HTMLElement>('.help-dots i'));
+      const prev = root.querySelector<HTMLButtonElement>('.help-prev')!;
+      const nextB = root.querySelector<HTMLButtonElement>('.help-next')!;
+      const show = (i: number): void => {
+        at = Math.max(0, Math.min(n - 1, i));
+        pgs.forEach((p, j) => {
+          p.classList.toggle('on', j === at);
+          p.setAttribute('aria-hidden', String(j !== at));
+        });
+        dots.forEach((d, j) => d.classList.toggle('on', j === at));
+        prev.disabled = at === 0;
+        nextB.disabled = at === n - 1;
+      };
+      show(at);
+      prev.addEventListener('click', () => show(at - 1));
+      nextB.addEventListener('click', () => show(at + 1));
+      root.addEventListener('click', (ev) => {
+        const row = (ev.target as HTMLElement).closest<HTMLElement>('[data-stage]');
+        if (!row || row.closest('.help-page')?.getAttribute('aria-hidden') === 'true') return;
+        picked = true;
+        close();
+        o.onPick(row.dataset.stage!);
+      });
+      let x0: number | null = null;
+      const box = root.querySelector<HTMLElement>('.help-pages')!;
+      box.addEventListener('pointerdown', (e) => (x0 = e.clientX));
+      box.addEventListener('pointerup', (e) => {
+        if (x0 === null) return;
+        const dx = e.clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
+      });
+      root.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') show(at + 1);
+        else if (e.key === 'ArrowLeft') show(at - 1);
+      });
+      root.querySelector<HTMLElement>('.help-page.on [data-current="true"]')?.focus({ preventScroll: true });
+    },
+    { onClose: () => (picked || leaving ? undefined : o.onClose()) },
+  );
+  return () => {
+    leaving = true;
+    close();
+  };
 }
