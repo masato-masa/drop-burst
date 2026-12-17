@@ -332,8 +332,9 @@
 /* 320 幅: ヘッダーの 3 列が収まるように詰める */
 @media (max-width: 340px) {
   .game-screen .header-row,
-  .game-screen .header-actions {
-    gap: 4px;
+  .game-screen .header-actions,
+  .home-top {
+    gap: 4px; /* ホーム右上（.home-top）も同じ間隔にして、? の位置をそろえる */
   }
   .game-screen .title {
     font-size: 16px;
